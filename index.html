@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DataMatrix Document Verifier</title>
+    <style>
+        :root {
+            --gold: #D4AF37;
+            --light-gold: #FFD700;
+            --burgundy: #800020;
+            --dark-burgundy: #5C0A0A;
+            --maroon: #420A0A;
+            --black: #0a0a0a;
+            --white: #f5f5f5;
+            --error-red: #dc3545;
+            --success-green: #28a745;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, var(--black) 0%, var(--maroon) 100%);
+            color: var(--white);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px 20px;
+            background: linear-gradient(135deg, var(--burgundy), var(--dark-burgundy));
+            border-radius: 15px;
+            border: 2px solid var(--gold);
+            box-shadow: 0 8px 32px rgba(212, 175, 55, 0.2);
+        }
+
+        h1 {
+            font-size: 2rem;
+            color: var(--light-gold);
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .subtitle {
+            color: var(--white);
+            font-size: 0.95rem;
+            opacity: 0.9;
+        }
+
+        .verification-methods {
+            display: grid;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .method-card {
+            background: linear-gradient(135deg, var(--dark-burgundy), var(--maroon));
+            padding: 25px;
+            border-radius: 12px;
+            border: 2px solid var(--burgundy);
+            transition: all 0.3s ease;
+        }
+
+        .method-card:hover {
+            border-color: var(--gold);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(212, 175, 55, 0.3);
+        }
+
+        .method-card h2 {
+            color: var(--light-gold);
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon {
+            font-size: 1.5rem;
+        }
+
+        button {
+            background: linear-gradient(135deg, var(--gold), var(--light-gold));
+            color: var(--black);
+            border: none;
+            padding: 12px 30px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        button:hover:not(:disabled) {
+            transform: scale(1.02);
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        input[type="text"],
+        input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid var(--burgundy);
+            border-radius: 8px;
+            color: var(--white);
+            font-size: 1rem;
+            margin-top: 10px;
+        }
+
+        input[type="text"]:focus,
+        input[type="file"]:focus {
+            outline: none;
+            border-color: var(--gold);
+        }
+
+        input[type="file"]::file-selector-button {
+            background: var(--burgundy);
+            color: var(--white);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+
+        #video {
+            width: 100%;
+            max-width: 500px;
+            border-radius: 10px;
+            border: 3px solid var(--gold);
+            display: block;
+            margin: 15px auto;
+            background: var(--black);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            animation: slideIn 0.4s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result.success {
+            background: linear-gradient(135deg, rgba(40, 167, 69, 0.2), rgba(40, 167, 69, 0.1));
+            border: 2px solid var(--success-green);
+        }
+
+        .result.error {
+            background: linear-gradient(135deg, rgba(220, 53, 69, 0.2), rgba(220, 53, 69, 0.1));
+            border: 2px solid var(--error-red);
+        }
+
+        .result h3 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+        }
+
+        .result.success h3 {
+            color: var(--success-green);
+        }
+
+        .result.error h3 {
+            color: var(--error-red);
+        }
+
+        .result-details {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            text-align: left;
+        }
+
+        .result-details p {
+            margin: 8px 0;
+            font-size: 0.95rem;
+        }
+
+        .result-details strong {
+            color: var(--light-gold);
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px;
+            color: var(--white);
+            opacity: 0.7;
+            font-size: 0.9rem;
+        }
+
+        .status-message {
+            text-align: center;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        .status-message.info {
+            background: rgba(212, 175, 55, 0.2);
+            color: var(--light-gold);
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--gold);
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔐 DataMatrix Document Verifier</h1>
+            <p class="subtitle">Verify the authenticity of documents from Sounak Ghosal</p>
+        </header>
+
+        <div class="verification-methods">
+            <!-- Camera Scan -->
+            <div class="method-card">
+                <h2><span class="icon">📷</span> Scan with Camera</h2>
+                <button id="startCameraBtn" onclick="startCameraScanner()">Start Camera Scanner</button>
+                <video id="video" class="hidden"></video>
+                <button id="stopCameraBtn" class="hidden" onclick="stopCameraScanner()">Stop Camera</button>
+            </div>
+
+            <!-- Upload Image -->
+            <div class="method-card">
+                <h2><span class="icon">📁</span> Upload Image</h2>
+                <input type="file" id="fileInput" accept="image/*" onchange="handleFileUpload(event)">
+                <div id="uploadStatus" class="status-message info hidden">Processing image...</div>
+            </div>
+
+            <!-- Manual Entry -->
+            <div class="method-card">
+                <h2><span class="icon">⌨️</span> Enter Code Manually</h2>
+                <input type="text" id="manualInput" placeholder="Paste or type the DataMatrix code here">
+                <button onclick="verifyManualCode()">Verify Code</button>
+            </div>
+        </div>
+
+        <!-- Result Display -->
+        <div id="resultContainer"></div>
+
+        <footer>
+            <p>Document Verification System by Sounak Ghosal</p>
+        </footer>
+    </div>
+
+    <script src="https://unpkg.com/@zxing/library@latest"></script>
+    <script>
+        // Hardcoded verification database with ALL codes
+        const verificationDatabase = {
+            'SG|2025|LTR_ST|a73c9b1de0fb4e5cbfd943f7cfb112aa|Fq9sLkP7wX2cN1zT4vB8uR0fM3dS6hQpYtE9mGkWnA2rJ5xC7bV4pL0zR8sQ5D3': {
+                year: '2025',
+                code: 'LTR_ST',
+                meaning: 'Letter from Sounak Ghosal to School Head / Class Teacher'
+            },
+            'SG|2025|PKG_MC|f43d210e52724a5d8c3f65a11bcf8b2e|Qn4bKpS1tV8gW2lA9xC5rM0dH6jT3yF7uZ1vN4cP8oB2sL5eR0kM9qG3pD7wJ6': {
+                year: '2025',
+                code: 'PKG_MC',
+                meaning: 'Package / Multicontent Envelope from Sounak Ghosal to School / Institution'
+            },
+            'SG|2025|LTR_HD|c5f2b618c1e741f0aa8893fadc4d55be|Xy3tFpQ8sL1mR5vB2jW9kC4hN7uD0eZ6aP3oM8gS1fK7cL2qR9vJ5pY0tH4dU8': {
+                year: '2025',
+                code: 'LTR_HD',
+                meaning: 'Letter from Sounak Ghosal to Head of Institution / Department'
+            },
+            'SG|2025|PKG_EN|eaa18452fb6048c69df8156cda2a9a3a|Bv7dS2kJ4zH1cP8tR3wF9nG0qL6yA5pU2oM7eX4cT1hK9rV8bZ3mN0fW5gD2jQ': {
+                year: '2025',
+                code: 'PKG_EN',
+                meaning: 'Package / Envelope from Sounak Ghosal to Institution / Department'
+            },
+            'SG|2025|GEN_LTR|74bb91a41a184ca4b94f77795bbb615c|Lk1nZ8tD4sP0rW6qF3yM7cH5bG9uC2eA1xJ4vR6pT8oK3fY2mS0dV7wQ5hN9gE': {
+                year: '2025',
+                code: 'GEN_LTR',
+                meaning: 'Generic-purpose Letter from Sounak Ghosal'
+            },
+            'SG|2025|GEN_PKG|12a93ef5c9cc4d92b6e06f7b2bd532a1|Tg5wP3qN1fR8hK2yC6mS0uL9vA4jZ7bX1rE5pM3nD8oQ2cJ9kW4tY6sH0lG7Fv': {
+                year: '2025',
+                code: 'GEN_PKG',
+                meaning: 'Generic-purpose Package / Envelope from Sounak Ghosal'
+            },
+            'SG|2025|OFF_LTR|8cb7da34b6df41a88a81df592d9022db|Cz9fY1hR4jM7nW0kB3pT6uV2cQ8eL5gD1xN4oS7aK2wP9rJ6mU0bF3tH8qG5vX': {
+                year: '2025',
+                code: 'OFF_LTR',
+                meaning: 'Official-purpose Letter / Envelope from Sounak Ghosal'
+            },
+            'SG|2025|REP_LTR|01d53a718cc949c7af507c1cf6eb9ac3|Vh4sD7rJ0xL2fG9cQ1yW8mP5aU3zB6tR0vE7nK2jT9pY1oM8bS4wH6kF3dC5qZ': {
+                year: '2025',
+                code: 'REP_LTR',
+                meaning: 'Letter / Envelope issued as representation of Sounak Ghosal'
+            },
+            'SG|2025|CONS_DIR|ad5f1f3999fb4f2ab02a2dc601d8ea67|Rk6cS9mN1qF4vT0yH5wP3bD7uA8eC2oL9gX4rJ6tY1pW8fM3nZ0dQ5hK7jB2sV': {
+                year: '2025',
+                code: 'CONS_DIR',
+                meaning: 'Consumer-direct correspondence from Sounak Ghosal'
+            },
+            'SG|2025|GIFT|98ec5d1822ac4029967290bfe73690ea|Mp8qJ2yV5wR1gF7nL3cX9hK4tD0bS6aC8oE2uN5mG1vZ7pQ4kY9fW3rT6sH0dB': {
+                year: '2025',
+                code: 'GIFT',
+                meaning: 'Gift / Present sent by Sounak Ghosal'
+            },
+            'SG|2026|LTR_ST|44cabd91894f4021980cbd0d9433265e|Zs3tF8pC1vL6mA9yH0rK4nD7jQ2uR5bS8wP1oE6gT3cY0fW9xJ5kB2hM7qG4dU': {
+                year: '2026',
+                code: 'LTR_ST',
+                meaning: 'Letter from Sounak Ghosal to School Head / Class Teacher'
+            },
+            'SG|2026|PKG_MC|b2bf6d93c2d14f918d825bb1f33b5198|Hk9mV2cT6yL1pN4bD7xJ0uR5aG3qW8fC2zK1sP9oE4rM6wF3tY8hQ0dB5nS7vX': {
+                year: '2026',
+                code: 'PKG_MC',
+                meaning: 'Package / Multicontent Envelope from Sounak Ghosal to School / Institution'
+            },
+            'SG|2026|LTR_HD|6fe7e9f44ce04e0ea14c916315f71896|Ew2bK5tF9nQ1sX8pC4mV0gR7dA6yL3oH9kT2cS5fJ1uW8rM3qZ0vY4hP7jB6Dg': {
+                year: '2026',
+                code: 'LTR_HD',
+                meaning: 'Letter from Sounak Ghosal to Head of Institution / Department'
+            },
+            'SG|2026|PKG_EN|cb81d321fa8141f29e0b90d660728b05|Ya7vP3jG0cS2mH9tL5dF1xR4qN8gC6eW1oM9pK3sU7bT2rJ8fQ0wX4kZ5hD6nB': {
+                year: '2026',
+                code: 'PKG_EN',
+                meaning: 'Package / Envelope from Sounak Ghosal to Institution / Department'
+            },
+            'SG|2026|GEN_LTR|f89dcee823ee44aa8c21cf11c8b123c8|Nx1qW8pR4yS7mD0gF9hK3tV2cB6uL5oJ8aE1zN4sH9rT3wY0fG5kM2dQ7vP6jC': {
+                year: '2026',
+                code: 'GEN_LTR',
+                meaning: 'Generic-purpose Letter from Sounak Ghosal'
+            },
+            'SG|2026|GEN_PKG|3ccfde2aa888463a8c5ded1689548bcd|Gj3rZ6mP1bH4cN7tQ0pK2yX9dV5aS8lW3oE7kM1tY9fR4vB2hJ0uC5nF8qD6wT': {
+                year: '2026',
+                code: 'GEN_PKG',
+                meaning: 'Generic-purpose Package / Envelope from Sounak Ghosal'
+            },
+            'SG|2026|OFF_LTR|547c10aa8c48439bb9c11b19437f1478|Pw5xJ2mF8tD1nS7vK3cH0gY4rB9uE6oL2pQ8sM1aW4tR9yC6hV3kN0fZ5jG7dU': {
+                year: '2026',
+                code: 'OFF_LTR',
+                meaning: 'Official-purpose Letter / Envelope from Sounak Ghosal'
+            },
+            'SG|2026|REP_LTR|1c2fdb4bce6f43dc9829f5b8ef01003a|Sd8fC1bY6wQ0nT3xM7kP4rL2hJ9uF5vA0eW8oS1cR7tZ4mN2gD9pK3yB5qH6jV': {
+                year: '2026',
+                code: 'REP_LTR',
+                meaning: 'Letter / Envelope issued as representation of Sounak Ghosal'
+            },
+            'SG|2026|CONS_DIR|d1b8a6798e2d4b63bb0df462c5f77e42|Uf4kP7vN3cD1lX9sH6aM0qR2yG8tJ5oW1zE6rT9bS4mC2pY0fK8jB3wQ7nV5hL': {
+                year: '2026',
+                code: 'CONS_DIR',
+                meaning: 'Consumer-direct correspondence from Sounak Ghosal'
+            },
+            'SG|2026|GIFT|0c17461b2cfe48208355b80a7ebd241c|Au9nH2cW5tF0kP3vG7bL1mD4sR8yC6jN2oZ4pT1wV8qM3rB6hQ9xK5fS0dY7gE': {
+                year: '2026',
+                code: 'GIFT',
+                meaning: 'Gift / Present sent by Sounak Ghosal'
+            }
+        };
+
+        let codeReader = null;
+        let selectedDeviceId = null;
+        let stream = null;
+
+        // Verify code against database
+        function verifyCode(scannedCode) {
+            const trimmedCode = scannedCode.trim();
+            console.log('Verifying code:', trimmedCode);
+            
+            if (verificationDatabase[trimmedCode]) {
+                const data = verificationDatabase[trimmedCode];
+                showResult(true, trimmedCode, data);
+            } else {
+                showResult(false, trimmedCode);
+            }
+        }
+
+        // Display result
+        function showResult(isValid, code, data = null) {
+            const container = document.getElementById('resultContainer');
+            
+            if (isValid && data) {
+                container.innerHTML = `
+                    <div class="result success">
+                        <h3>✓ VERIFIED AUTHENTIC</h3>
+                        <div class="result-details">
+                            <p><strong>Year:</strong> ${data.year}</p>
+                            <p><strong>Code Type:</strong> ${data.code}</p>
+                            <p><strong>Meaning:</strong> ${data.meaning}</p>
+                            <p style="word-break: break-all; font-size: 0.85rem; margin-top: 10px; opacity: 0.7;"><strong>Scanned Code:</strong> ${code}</p>
+                        </div>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = `
+                    <div class="result error">
+                        <h3>✗ CODE NOT RECOGNIZED</h3>
+                        <p>This code is not in the verified database.</p>
+                        <p style="word-break: break-all; font-size: 0.85rem; margin-top: 10px; opacity: 0.7;">Scanned: ${code}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Camera Scanner
+        async function startCameraScanner() {
+            try {
+                const video = document.getElementById('video');
+                const startBtn = document.getElementById('startCameraBtn');
+                const stopBtn = document.getElementById('stopCameraBtn');
+
+                startBtn.disabled = true;
+                
+                // Initialize ZXing reader with DataMatrix support
+                const hints = new Map();
+                const formats = [ZXing.BarcodeFormat.DATA_MATRIX];
+                hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, formats);
+                hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+                
+                codeReader = new ZXing.BrowserMultiFormatReader(hints);
+
+                // Get video devices
+                const videoInputDevices = await codeReader.listVideoInputDevices();
+                
+                if (videoInputDevices.length === 0) {
+                    alert('No camera found on this device');
+                    startBtn.disabled = false;
+                    return;
+                }
+
+                // Use first available camera (or back camera on mobile)
+                selectedDeviceId = videoInputDevices[0].deviceId;
+                for (let device of videoInputDevices) {
+                    if (device.label.toLowerCase().includes('back')) {
+                        selectedDeviceId = device.deviceId;
+                        break;
+                    }
+                }
+
+                video.classList.remove('hidden');
+                stopBtn.classList.remove('hidden');
+
+                // Start continuous decode
+                await codeReader.decodeFromVideoDevice(selectedDeviceId, video, (result, err) => {
+                    if (result) {
+                        console.log('Decoded:', result.text);
+                        verifyCode(result.text);
+                        // Auto-stop after successful scan
+                        stopCameraScanner();
+                    }
+                    if (err && !(err instanceof ZXing.NotFoundException)) {
+                        console.error('Decode error:', err);
+                    }
+                });
+
+                console.log('Camera scanner started');
+            } catch (error) {
+                console.error('Camera error:', error);
+                alert('Failed to start camera: ' + error.message);
+                document.getElementById('startCameraBtn').disabled = false;
+            }
+        }
+
+        function stopCameraScanner() {
+            if (codeReader) {
+                codeReader.reset();
+                codeReader = null;
+            }
+            
+            const video = document.getElementById('video');
+            const startBtn = document.getElementById('startCameraBtn');
+            const stopBtn = document.getElementById('stopCameraBtn');
+            
+            video.classList.add('hidden');
+            stopBtn.classList.add('hidden');
+            startBtn.disabled = false;
+            
+            console.log('Camera scanner stopped');
+        }
+
+        // File Upload
+        async function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const uploadStatus = document.getElementById('uploadStatus');
+            uploadStatus.classList.remove('hidden');
+
+            try {
+                const imageUrl = URL.createObjectURL(file);
+                
+                // Create image element
+                const img = new Image();
+                img.src = imageUrl;
+                
+                await new Promise((resolve, reject) => {
+                    img.onload = resolve;
+                    img.onerror = reject;
+                });
+
+                // Initialize reader with DataMatrix support
+                const hints = new Map();
+                const formats = [ZXing.BarcodeFormat.DATA_MATRIX];
+                hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, formats);
+                hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+                
+                const reader = new ZXing.BrowserMultiFormatReader(hints);
+                
+                // Decode from image
+                const result = await reader.decodeFromImageElement(img);
+                
+                console.log('Decoded from image:', result.text);
+                verifyCode(result.text);
+                
+                URL.revokeObjectURL(imageUrl);
+            } catch (error) {
+                console.error('Image decode error:', error);
+                document.getElementById('resultContainer').innerHTML = `
+                    <div class="result error">
+                        <h3>✗ SCANNING FAILED</h3>
+                        <p>Could not detect DataMatrix code in the image. Please ensure:</p>
+                        <ul style="text-align: left; margin-top: 10px; padding-left: 20px;">
+                            <li>The image is clear and well-lit</li>
+                            <li>The DataMatrix code is fully visible</li>
+                            <li>The code is not blurry or distorted</li>
+                        </ul>
+                    </div>
+                `;
+            } finally {
+                uploadStatus.classList.add('hidden');
+                event.target.value = ''; // Reset file input
+            }
+        }
+
+        // Manual Entry
+        function verifyManualCode() {
+            const input = document.getElementById('manualInput');
+            const code = input.value.trim();
+            
+            if (!code) {
+                alert('Please enter a code to verify');
+                return;
+            }
+            
+            verifyCode(code);
+        }
+
+        // Allow Enter key in manual input
+        document.getElementById('manualInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                verifyManualCode();
+            }
+        });
+    </script>
+</body>
+</html>
